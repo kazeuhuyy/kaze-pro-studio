@@ -1,0 +1,8 @@
+{
+  "appId": "com.kazestudio.pro",
+  "appName": "KAZE Pro Studio",
+  "webDir": "out",
+  "server": {
+    "androidScheme": "https"
+  }
+}

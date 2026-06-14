@@ -1,65 +1,100 @@
-import Image from "next/image";
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
 
 export default function Home() {
+  const codeRef = useRef<HTMLTextAreaElement>(null);
+  const previewRef = useRef<HTMLIFrameElement>(null);
+  const lineNumbersRef = useRef<HTMLDivElement>(null);
+  
+  const [files, setFiles] = useState([
+    {
+      id: 'index.html',
+      name: 'index.html',
+      type: 'html',
+      content: `<!DOCTYPE html>\n<html lang="id">\n<head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <title>My Website</title>\n</head>\n<body>\n    <h1>Selamat Datang</h1>\n    <p>Website ini dibuat dengan KAZE Pro Studio</p>\n</body>\n</html>`
+    },
+    {
+      id: 'styles.css',
+      name: 'styles.css',
+      type: 'css',
+      content: `* { margin: 0; padding: 0; box-sizing: border-box; }\nbody { font-family: sans-serif; padding: 20px; }`
+    },
+    {
+      id: 'script.js',
+      name: 'script.js',
+      type: 'javascript',
+      content: `console.log('Hello Kaze Studio!');`
+    }
+  ]);
+  
+  const [activeFileId, setActiveFileId] = useState('index.html');
+  const [fontSize, setFontSize] = useState(14);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [snippetsOpen, setSnippetsOpen] = useState(false);
+  const [newFileName, setNewFileName] = useState('index.html');
+  const [newFileType, setNewFileType] = useState('html');
+  const [showNewFileModal, setShowNewFileModal] = useState(false);
+  const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(true);
+
+  const activeFile = files.find(f => f.id === activeFileId);
+
+  const updatePreview = () => {
+    if (!previewRef.current) return;
+    const htmlFile = files.find(f => f.type === 'html');
+    const cssFile = files.find(f => f.type === 'css');
+    const jsFile = files.find(f => f.type === 'javascript');
+    let htmlContent = htmlFile?.content || '';
+    if (cssFile?.content) htmlContent = htmlContent.replace('</head>', `<style>${cssFile.content}</style></head>`);
+    if (jsFile?.content) htmlContent = htmlContent.replace('</body>', `<script>${jsFile.content}<\/script></body>`);
+    previewRef.current.srcdoc = htmlContent;
+  };
+
+  const handleCodeChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value;
+    setFiles(prev => prev.map(f => f.id === activeFileId ? { ...f, content: value } : f));
+    if (autoRefreshEnabled) setTimeout(updatePreview, 300);
+  };
+
+  useEffect(() => { updatePreview(); }, [activeFileId]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen bg-[#09090b] text-white flex flex-col">
+      {/* Header */}
+      <header className="px-4 py-3 bg-[#18181b] flex justify-between items-center border-b border-[#38bdf8]">
+        <span className="font-bold">KAZE PRO STUDIO</span>
+        <button onClick={() => setSidebarOpen(!sidebarOpen)} className="bg-[#27272a] px-3 py-1 rounded">Menu</button>
+      </header>
+
+      {/* Main Workspace - Dibuat Responsive */}
+      <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
+        
+        {/* Sidebar */}
+        {sidebarOpen && (
+          <div className="bg-[#18181b] w-full md:w-64 border-r border-[#3f3f46] p-2">
+            {files.map(file => (
+              <div key={file.id} onClick={() => setActiveFileId(file.id)} className={`p-3 cursor-pointer ${file.id === activeFileId ? 'bg-[#38bdf8] text-black' : ''}`}>
+                {file.name}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Editor & Preview - Dibuat Responsive */}
+        <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
+          {/* Editor */}
+          <textarea
+            value={activeFile?.content || ''}
+            onChange={handleCodeChange}
+            className="flex-1 h-64 md:h-full bg-[#09090b] p-4 text-white outline-none resize-none"
+          />
+          
+          {/* Preview */}
+          <div className="flex-1 h-64 md:h-full border-t md:border-l border-[#3f3f46]">
+            <iframe ref={previewRef} className="w-full h-full bg-white" />
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </div>
     </div>
   );
 }
